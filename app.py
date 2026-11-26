@@ -5,14 +5,12 @@ import os
 
 app = Flask(__name__)
 
-# Configuração robusta: lê do arquivo config.py ou pega variáveis de ambiente (ideal para o Vercel/Supabase)
 app.config.from_object('config')
 app.secret_key = os.environ.get('SECRET_KEY', 'chavesecreta123')
 
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 
-# Importa os models para o SQLAlchemy reconhecer as tabelas
 from models import Usuario, Desenho
 
 @app.route("/")
@@ -87,7 +85,7 @@ def salvar_mural():
 
 @app.route("/mural")
 def ver_mural():
-    # Busca os desenhos ordenados do mais recente para o mais antigo
+
     desenhos_db = Desenho.query.order_by(Desenho.id.desc()).all()
     return render_template('mural.html', desenhos=desenhos_db, usuario_atual=session.get('usuario'))
 
