@@ -16,17 +16,16 @@ from models import Usuario, Desenho
 
 def obter_dados_mural(erro=None, aba_ativa='login'):
     desenhos_db = Desenho.query.order_by(Desenho.id.desc()).all()
-    usuario_atual = session.get('usuario')
-    foto_perfil = None
+    usuarios_db = Usuario.query.all()
+    fotos_autores = {u.nome: u.foto_perfil for u in usuarios_db}
 
-    if usuario_atual:
-        user_obj = Usuario.query.filter_by(nome=usuario_atual).first()
-        if user_obj:
-            foto_perfil = user_obj.foto_perfil
+    usuario_atual = session.get('usuario')
+    foto_perfil = fotos_autores.get(usuario_atual) if usuario_atual else None
 
     return render_template(
         'mural.html',
         desenhos=desenhos_db,
+        fotos_autores=fotos_autores,
         usuario_atual=usuario_atual,
         foto_perfil=foto_perfil,
         erro=erro,

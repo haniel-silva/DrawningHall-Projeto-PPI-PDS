@@ -70,6 +70,14 @@
             justify-content: center;
             font-size: 1rem;
         }
+        .autor-avatar {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid #667eea;
+            vertical-align: middle;
+        }
         .card-desenho {
             background: #fff;
             border: none;
@@ -83,7 +91,7 @@
         }
     </style>
 </head>
-<body class="py-4">
+<body class="py-4" data-erro="{{ 'true' if erro else 'false' }}" data-aba="{{ aba_ativa or 'login' }}">
 
     <div class="container">
         <!-- Barra superior: Nome à esquerda | Conta/Perfil à direita -->
@@ -162,8 +170,15 @@
                     <div class="card-body d-flex flex-column justify-content-between">
                         <div>
                             <h5 class="card-title fw-bold text-dark">{{ item.titulo }}</h5>
-                            <p class="card-text text-muted small mb-3">
-                                <i class="fa fa-user-circle me-1"></i> Publicado por: <strong>{{ item.autor }}</strong>
+                            {% set foto_autor = fotos_autores.get(item.autor) if fotos_autores else None %}
+                            <p class="card-text text-muted small mb-3 d-flex align-items-center gap-2">
+                                <span>Publicado por:</span>
+                                {% if foto_autor %}
+                                    <img src="{{ foto_autor }}" alt="Foto de {{ item.autor }}" class="autor-avatar">
+                                {% else %}
+                                    <i class="fa fa-user-circle"></i>
+                                {% endif %}
+                                <strong>{{ item.autor }}</strong>
                             </p>
                         </div>
 
@@ -369,11 +384,13 @@
             });
         }
 
-        {% if erro %}
         document.addEventListener('DOMContentLoaded', function() {
-            abrirModalConta("{{ aba_ativa }}");
+            const temErro = document.body.dataset.erro === 'true';
+            const abaInicial = document.body.dataset.aba || 'login';
+            if (temErro) {
+                abrirModalConta(abaInicial);
+            }
         });
-        {% endif %}
     </script>
 </body>
 </html>
