@@ -55,14 +55,26 @@
                 <button type="button" id="btn-pincel" class="btn btn-dark active" onclick="mudarFerramenta('pincel')" title="Ferramenta Pincel">
                     <i class="fa fa-pencil"></i>
                 </button>
+                <button type="button" id="btn-borracha" class="btn btn-outline-dark" onclick="mudarFerramenta('borracha')" title="Ferramenta Borracha">
+                    <i class="fa fa-eraser"></i>
+                </button>
                 <button type="button" id="btn-balde" class="btn btn-outline-dark" onclick="mudarFerramenta('balde')" title="Balde de Tinta">
                     <i class="fa fa-tint"></i>
+                </button>
+                <button type="button" id="btn-conta-gotas" class="btn btn-outline-dark" onclick="mudarFerramenta('conta-gotas')" title="Conta-gotas (Capturar Cor)">
+                    <i class="fa fa-eyedropper"></i>
                 </button>
             </div>
 
             <div class="vr opacity-25"></div>
 
-            <div class="d-flex align-items-center gap-2" title="Selecionar Cor">
+            <button type="button" id="btn-undo" class="btn btn-outline-secondary" onclick="desfazer()" title="Desfazer (Ctrl+Z)" disabled>
+                <i class="fa fa-undo"></i>
+            </button>
+
+            <div class="vr opacity-25"></div>
+
+            <div class="d-flex align-items-center gap-2" id="grupo-cor" title="Selecionar Cor">
                 <i class="fa fa-paint-brush icone-controle" aria-hidden="true"></i>
                 <input type="color" id="escolher-cor" class="form-control form-control-color border-0 bg-transparent" value="#ff0000" style="cursor: pointer;">
             </div>
@@ -118,6 +130,8 @@
         let ferramentaAtual = 'pincel'; 
         let larguraCanvas = Number("{{ largura }}") || 800;
         let alturaCanvas = Number("{{ altura }}") || 600;
+        let historico = [];
+        const MAX_HISTORICO = 20;
         let modalAberto = false;
 
         document.addEventListener('DOMContentLoaded', function () {
@@ -157,10 +171,16 @@
         function draw() {
             if (modalAberto) return;
 
-            if (mouseIsPressed && ferramentaAtual === 'pincel') {
-                stroke(corElemento.value);
-                strokeWeight(Number(espessuraElemento.value));
-                line(pmouseX, pmouseY, mouseX, mouseY);
+            if (mouseIsPressed && (mouseX >= 0 && mouseX <= width && mouseY >= 0 && mouseY <= height)) {
+                if (ferramentaAtual === 'pincel') {
+                    stroke(corElemento.value);
+                    strokeWeight(Number(espessuraElemento.value));
+                    line(pmouseX, pmouseY, mouseX, mouseY);
+                } else if (ferramentaAtual === 'borracha') {
+                    stroke(255);
+                    strokeWeight(Number(espessuraElemento.value));
+                    line(pmouseX, pmouseY, mouseX, mouseY);
+                }
             }
         }
 
@@ -168,17 +188,53 @@
             if (modalAberto) return;
 
             if (mouseX >= 0 && mouseX < width && mouseY >= 0 && mouseY < height) {
+                if (ferramentaAtual === 'conta-gotas') {
+                    let corPixel = get(Math.floor(mouseX), Math.floor(mouseY));
+                    let hex = '#' + [corPixel[0], corPixel[1], corPixel[2]]
+                        .map(v => v.toString(16).padStart(2, '0'))
+                        .join('');
+                    corElemento.value = hex;
+                    mudarFerramenta('pincel');
+                    return;
+                }
+
+                salvarEstado();
                 if (ferramentaAtual === 'balde') {
                     floodFill(Math.floor(mouseX), Math.floor(mouseY), corElemento.value);
                 }
             }
         }
 
+        function salvarEstado() {
+            if (historico.length >= MAX_HISTORICO) historico.shift();
+            historico.push(get());
+            document.getElementById('btn-undo').disabled = false;
+        }
+
+        function desfazer() {
+            if (modalAberto) return;
+
+            if (historico.length > 0) {
+                image(historico.pop(), 0, 0);
+            }
+            if (historico.length === 0) {
+                document.getElementById('btn-undo').disabled = true;
+            }
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (modalAberto) return;
+
+            if (e.ctrlKey && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                desfazer();
+            }
+        });
+
         function limparDesenho() {
             const modalEl = document.getElementById('modalTitulo');
             const inputTitulo = document.getElementById('input-titulo-desenho');
 
-            // Bloqueia completamente se o modal estiver aberto ou o usuário estiver digitando o título
             if (
                 modalAberto ||
                 (modalEl && modalEl.classList.contains('show')) ||
@@ -188,6 +244,7 @@
             }
 
             if (confirm("Tem certeza que deseja apagar todo o desenho?")) {
+                salvarEstado(); // Permite desfazer o "Limpar Tudo" com Ctrl+Z
                 background(255);
             }
         }
@@ -197,17 +254,33 @@
 
             ferramentaAtual = ferramenta;
             let btnPincel = document.getElementById('btn-pincel');
+            let btnBorracha = document.getElementById('btn-borracha');
             let btnBalde = document.getElementById('btn-balde');
+            let btnContaGotas = document.getElementById('btn-conta-gotas');
             let grupoEspessura = document.getElementById('grupo-espessura');
+            let grupoCor = document.getElementById('grupo-cor');
+
+            btnPincel.className = 'btn btn-outline-dark';
+            btnBorracha.className = 'btn btn-outline-dark';
+            btnBalde.className = 'btn btn-outline-dark';
+            btnContaGotas.className = 'btn btn-outline-dark';
 
             if (ferramenta === 'pincel') {
                 btnPincel.className = 'btn btn-dark active';
-                btnBalde.className = 'btn btn-outline-dark';
                 grupoEspessura.style.display = 'flex';
-            } else {
+                grupoCor.style.display = 'flex';
+            } else if (ferramenta === 'borracha') {
+                btnBorracha.className = 'btn btn-dark active';
+                grupoEspessura.style.display = 'flex';
+                grupoCor.style.display = 'none';
+            } else if (ferramenta === 'balde') {
                 btnBalde.className = 'btn btn-dark active';
-                btnPincel.className = 'btn btn-outline-dark';
                 grupoEspessura.style.display = 'none';
+                grupoCor.style.display = 'flex';
+            } else if (ferramenta === 'conta-gotas') {
+                btnContaGotas.className = 'btn btn-dark active';
+                grupoEspessura.style.display = 'none';
+                grupoCor.style.display = 'flex';
             }
         }
 

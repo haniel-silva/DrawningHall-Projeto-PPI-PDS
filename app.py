@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, session
+from flask import Flask, render_template, request, redirect, url_for, session, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -12,7 +12,7 @@ app.secret_key = os.environ.get('SECRET_KEY', 'chavesecreta123')
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 
-from models import Usuario, Desenho
+from models import Usuario, Desenho, Seguidor
 
 
 def obter_dados_mural(erro=None, aba_ativa='login'):
@@ -23,12 +23,18 @@ def obter_dados_mural(erro=None, aba_ativa='login'):
     usuario_atual = session.get('usuario')
     foto_perfil = fotos_autores.get(usuario_atual) if usuario_atual else None
 
+    lista_seguindo = []
+    if usuario_atual:
+        registros = Seguidor.query.filter_by(seguidor=usuario_atual).all()
+        lista_seguindo = [r.seguido for r in registros]
+
     return render_template(
         'mural.html',
         desenhos=desenhos_db,
         fotos_autores=fotos_autores,
         usuario_atual=usuario_atual,
         foto_perfil=foto_perfil,
+        seguindo=lista_seguindo,
         erro=erro,
         aba_ativa=aba_ativa
     )
@@ -42,6 +48,30 @@ def index():
 @app.route("/mural")
 def ver_mural():
     return obter_dados_mural()
+
+
+@app.route("/seguir/<autor>", methods=["POST"])
+def seguir_usuario(autor):
+    usuario_atual = session.get('usuario')
+    if not usuario_atual:
+        return jsonify({'sucesso': False, 'erro': 'Faça login para seguir alguém.'}), 401
+
+    if usuario_atual == autor:
+        return jsonify({'sucesso': False, 'erro': 'Você não pode seguir a si mesmo.'}), 400
+
+    relacao = Seguidor.query.filter_by(seguidor=usuario_atual, seguido=autor).first()
+
+    if relacao:
+        db.session.delete(relacao)
+        db.session.commit()
+        seguindo = False
+    else:
+        nova_relacao = Seguidor(seguidor=usuario_atual, seguido=autor)
+        db.session.add(nova_relacao)
+        db.session.commit()
+        seguindo = True
+
+    return jsonify({'sucesso': True, 'seguindo': seguindo})
 
 
 @app.route("/login", methods=["POST"])
