@@ -61,6 +61,9 @@
                 <button type="button" id="btn-balde" class="btn btn-outline-dark" onclick="mudarFerramenta('balde')" title="Balde de Tinta">
                     <i class="fa fa-tint"></i>
                 </button>
+                <button type="button" id="btn-conta-gotas" class="btn btn-outline-dark" onclick="mudarFerramenta('conta-gotas')" title="Conta-gotas (Capturar Cor)">
+                    <i class="fa fa-eyedropper"></i>
+                </button>
             </div>
 
             <div class="vr opacity-25"></div>
@@ -72,7 +75,6 @@
             <div class="vr opacity-25"></div>
 
             <div class="d-flex align-items-center gap-2" id="grupo-cor" title="Selecionar Cor">
-            <div class="d-flex align-items-center gap-2" title="Selecionar Cor">
                 <i class="fa fa-paint-brush icone-controle" aria-hidden="true"></i>
                 <input type="color" id="escolher-cor" class="form-control form-control-color border-0 bg-transparent" value="#ff0000" style="cursor: pointer;">
             </div>
@@ -86,7 +88,6 @@
 
             <div class="vr opacity-25"></div>
 
-            <button type="button" class="btn btn-success btn-sm fw-bold px-3" data-bs-toggle="modal" data-bs-target="#modalTitulo">
             <button type="button" id="btn-limpar-tudo" class="btn btn-outline-danger btn-sm fw-bold px-3" onclick="limparDesenho()" title="Apagar todo o desenho">
                 <i class="fa fa-trash me-1"></i> Limpar Tudo
             </button>
@@ -168,6 +169,8 @@
         }
 
         function draw() {
+            if (modalAberto) return;
+
             if (mouseIsPressed && (mouseX >= 0 && mouseX <= width && mouseY >= 0 && mouseY <= height)) {
                 if (ferramentaAtual === 'pincel') {
                     stroke(corElemento.value);
@@ -178,12 +181,6 @@
                     strokeWeight(Number(espessuraElemento.value));
                     line(pmouseX, pmouseY, mouseX, mouseY);
                 }
-            if (modalAberto) return;
-
-            if (mouseIsPressed && ferramentaAtual === 'pincel') {
-                stroke(corElemento.value);
-                strokeWeight(Number(espessuraElemento.value));
-                line(pmouseX, pmouseY, mouseX, mouseY);
             }
         }
 
@@ -191,6 +188,16 @@
             if (modalAberto) return;
 
             if (mouseX >= 0 && mouseX < width && mouseY >= 0 && mouseY < height) {
+                if (ferramentaAtual === 'conta-gotas') {
+                    let corPixel = get(Math.floor(mouseX), Math.floor(mouseY));
+                    let hex = '#' + [corPixel[0], corPixel[1], corPixel[2]]
+                        .map(v => v.toString(16).padStart(2, '0'))
+                        .join('');
+                    corElemento.value = hex;
+                    mudarFerramenta('pincel');
+                    return;
+                }
+
                 salvarEstado();
                 if (ferramentaAtual === 'balde') {
                     floodFill(Math.floor(mouseX), Math.floor(mouseY), corElemento.value);
@@ -203,33 +210,10 @@
             historico.push(get());
             document.getElementById('btn-undo').disabled = false;
         }
-        function limparDesenho() {
-            const modalEl = document.getElementById('modalTitulo');
-            const inputTitulo = document.getElementById('input-titulo-desenho');
-
-            // Bloqueia completamente se o modal estiver aberto ou o usuário estiver digitando o título
-            if (
-                modalAberto ||
-                (modalEl && modalEl.classList.contains('show')) ||
-                document.activeElement === inputTitulo
-            ) {
-                return;
-            }
-
-            if (confirm("Tem certeza que deseja apagar todo o desenho?")) {
-                background(255);
-            }
-        }
-
-        function mudarFerramenta(ferramenta) {
-            if (modalAberto) return;
-
-            ferramentaAtual = ferramenta;
-            let btnPincel = document.getElementById('btn-pincel');
-            let btnBalde = document.getElementById('btn-balde');
-            let grupoEspessura = document.getElementById('grupo-espessura');
 
         function desfazer() {
+            if (modalAberto) return;
+
             if (historico.length > 0) {
                 image(historico.pop(), 0, 0);
             }
@@ -239,23 +223,47 @@
         }
 
         document.addEventListener('keydown', function(e) {
+            if (modalAberto) return;
+
             if (e.ctrlKey && e.key.toLowerCase() === 'z') {
                 e.preventDefault();
                 desfazer();
             }
         });
 
+        function limparDesenho() {
+            const modalEl = document.getElementById('modalTitulo');
+            const inputTitulo = document.getElementById('input-titulo-desenho');
+
+            if (
+                modalAberto ||
+                (modalEl && modalEl.classList.contains('show')) ||
+                document.activeElement === inputTitulo
+            ) {
+                return;
+            }
+
+            if (confirm("Tem certeza que deseja apagar todo o desenho?")) {
+                salvarEstado(); // Permite desfazer o "Limpar Tudo" com Ctrl+Z
+                background(255);
+            }
+        }
+
         function mudarFerramenta(ferramenta) {
+            if (modalAberto) return;
+
             ferramentaAtual = ferramenta;
             let btnPincel = document.getElementById('btn-pincel');
             let btnBorracha = document.getElementById('btn-borracha');
             let btnBalde = document.getElementById('btn-balde');
+            let btnContaGotas = document.getElementById('btn-conta-gotas');
             let grupoEspessura = document.getElementById('grupo-espessura');
             let grupoCor = document.getElementById('grupo-cor');
 
             btnPincel.className = 'btn btn-outline-dark';
             btnBorracha.className = 'btn btn-outline-dark';
             btnBalde.className = 'btn btn-outline-dark';
+            btnContaGotas.className = 'btn btn-outline-dark';
 
             if (ferramenta === 'pincel') {
                 btnPincel.className = 'btn btn-dark active';
@@ -265,8 +273,12 @@
                 btnBorracha.className = 'btn btn-dark active';
                 grupoEspessura.style.display = 'flex';
                 grupoCor.style.display = 'none';
-            } else {
+            } else if (ferramenta === 'balde') {
                 btnBalde.className = 'btn btn-dark active';
+                grupoEspessura.style.display = 'none';
+                grupoCor.style.display = 'flex';
+            } else if (ferramenta === 'conta-gotas') {
+                btnContaGotas.className = 'btn btn-dark active';
                 grupoEspessura.style.display = 'none';
                 grupoCor.style.display = 'flex';
             }
