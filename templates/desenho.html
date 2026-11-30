@@ -72,6 +72,7 @@
             <div class="vr opacity-25"></div>
 
             <div class="d-flex align-items-center gap-2" id="grupo-cor" title="Selecionar Cor">
+            <div class="d-flex align-items-center gap-2" title="Selecionar Cor">
                 <i class="fa fa-paint-brush icone-controle" aria-hidden="true"></i>
                 <input type="color" id="escolher-cor" class="form-control form-control-color border-0 bg-transparent" value="#ff0000" style="cursor: pointer;">
             </div>
@@ -86,6 +87,13 @@
             <div class="vr opacity-25"></div>
 
             <button type="button" class="btn btn-success btn-sm fw-bold px-3" data-bs-toggle="modal" data-bs-target="#modalTitulo">
+            <button type="button" id="btn-limpar-tudo" class="btn btn-outline-danger btn-sm fw-bold px-3" onclick="limparDesenho()" title="Apagar todo o desenho">
+                <i class="fa fa-trash me-1"></i> Limpar Tudo
+            </button>
+
+            <div class="vr opacity-25"></div>
+
+            <button type="button" id="btn-abrir-modal-postar" class="btn btn-success btn-sm fw-bold px-3" data-bs-toggle="modal" data-bs-target="#modalTitulo">
                 <i class="fa fa-cloud-upload me-1"></i> Postar no Mural
             </button>
         </div>
@@ -93,6 +101,7 @@
         <div id="canvas-container" class="d-flex justify-content-center"></div>
     </div>
 
+    <!-- Modal de Título -->
     <div class="modal fade" id="modalTitulo" tabindex="-1" aria-labelledby="modalTituloLabel" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content shadow-lg border-0 rounded-4">
@@ -122,6 +131,32 @@
         let alturaCanvas = Number("{{ altura }}") || 600;
         let historico = [];
         const MAX_HISTORICO = 20;
+        let modalAberto = false;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const modalTituloEl = document.getElementById('modalTitulo');
+            const btnLimparEl = document.getElementById('btn-limpar-tudo');
+            const inputTituloEl = document.getElementById('input-titulo-desenho');
+
+            if (modalTituloEl) {
+                modalTituloEl.addEventListener('show.bs.modal', function () {
+                    modalAberto = true;
+                    if (btnLimparEl) btnLimparEl.disabled = true;
+                });
+
+                modalTituloEl.addEventListener('shown.bs.modal', function () {
+                    if (inputTituloEl) {
+                        inputTituloEl.focus();
+                        inputTituloEl.select();
+                    }
+                });
+
+                modalTituloEl.addEventListener('hidden.bs.modal', function () {
+                    modalAberto = false;
+                    if (btnLimparEl) btnLimparEl.disabled = false;
+                });
+            }
+        });
 
         function setup() {
             let canvas = createCanvas(larguraCanvas, alturaCanvas);
@@ -143,10 +178,18 @@
                     strokeWeight(Number(espessuraElemento.value));
                     line(pmouseX, pmouseY, mouseX, mouseY);
                 }
+            if (modalAberto) return;
+
+            if (mouseIsPressed && ferramentaAtual === 'pincel') {
+                stroke(corElemento.value);
+                strokeWeight(Number(espessuraElemento.value));
+                line(pmouseX, pmouseY, mouseX, mouseY);
             }
         }
 
         function mousePressed() {
+            if (modalAberto) return;
+
             if (mouseX >= 0 && mouseX < width && mouseY >= 0 && mouseY < height) {
                 salvarEstado();
                 if (ferramentaAtual === 'balde') {
@@ -160,6 +203,31 @@
             historico.push(get());
             document.getElementById('btn-undo').disabled = false;
         }
+        function limparDesenho() {
+            const modalEl = document.getElementById('modalTitulo');
+            const inputTitulo = document.getElementById('input-titulo-desenho');
+
+            // Bloqueia completamente se o modal estiver aberto ou o usuário estiver digitando o título
+            if (
+                modalAberto ||
+                (modalEl && modalEl.classList.contains('show')) ||
+                document.activeElement === inputTitulo
+            ) {
+                return;
+            }
+
+            if (confirm("Tem certeza que deseja apagar todo o desenho?")) {
+                background(255);
+            }
+        }
+
+        function mudarFerramenta(ferramenta) {
+            if (modalAberto) return;
+
+            ferramentaAtual = ferramenta;
+            let btnPincel = document.getElementById('btn-pincel');
+            let btnBalde = document.getElementById('btn-balde');
+            let grupoEspessura = document.getElementById('grupo-espessura');
 
         function desfazer() {
             if (historico.length > 0) {

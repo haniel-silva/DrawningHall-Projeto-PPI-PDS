@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, session, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
+from werkzeug.security import generate_password_hash, check_password_hash
 import os
 
 app = Flask(__name__)
@@ -88,7 +89,8 @@ def login():
                 aba_ativa='cadastro'
             )
 
-        novo_usuario = Usuario(nome=nome, senha=senha, foto_perfil=foto_base64)
+        senha_hash = generate_password_hash(senha)
+        novo_usuario = Usuario(nome=nome, senha=senha_hash, foto_perfil=foto_base64)
         db.session.add(novo_usuario)
         db.session.commit()
 
@@ -96,8 +98,8 @@ def login():
         return redirect(url_for('index'))
 
     elif acao == 'entrar':
-        usuario = Usuario.query.filter_by(nome=nome, senha=senha).first()
-        if usuario:
+        usuario = Usuario.query.filter_by(nome=nome).first()
+        if usuario and check_password_hash(usuario.senha, senha):
             session['usuario'] = nome
             return redirect(url_for('index'))
 
