@@ -49,13 +49,14 @@
     <div class="container text-center">
         <h1 class="mb-4 titulo-pagina">DrawningHall</h1>
 
-       
         <div class="card card-controles shadow-lg p-3 mb-4 mx-auto d-inline-flex flex-row flex-wrap align-items-center justify-content-center gap-3 rounded-4">
             
-         
             <div class="btn-group" role="group" aria-label="Ferramentas de desenho">
                 <button type="button" id="btn-pincel" class="btn btn-dark active" onclick="mudarFerramenta('pincel')" title="Ferramenta Pincel">
                     <i class="fa fa-pencil"></i>
+                </button>
+                <button type="button" id="btn-borracha" class="btn btn-outline-dark" onclick="mudarFerramenta('borracha')" title="Ferramenta Borracha">
+                    <i class="fa fa-eraser"></i>
                 </button>
                 <button type="button" id="btn-balde" class="btn btn-outline-dark" onclick="mudarFerramenta('balde')" title="Balde de Tinta">
                     <i class="fa fa-tint"></i>
@@ -64,8 +65,13 @@
 
             <div class="vr opacity-25"></div>
 
-          
-            <div class="d-flex align-items-center gap-2" title="Selecionar Cor">
+            <button type="button" id="btn-undo" class="btn btn-outline-secondary" onclick="desfazer()" title="Desfazer (Ctrl+Z)" disabled>
+                <i class="fa fa-undo"></i>
+            </button>
+
+            <div class="vr opacity-25"></div>
+
+            <div class="d-flex align-items-center gap-2" id="grupo-cor" title="Selecionar Cor">
                 <i class="fa fa-paint-brush icone-controle" aria-hidden="true"></i>
                 <input type="color" id="escolher-cor" class="form-control form-control-color border-0 bg-transparent" value="#ff0000" style="cursor: pointer;">
             </div>
@@ -79,19 +85,14 @@
 
             <div class="vr opacity-25"></div>
 
-            <div class="vr opacity-25"></div>
-
-            
             <button type="button" class="btn btn-success btn-sm fw-bold px-3" data-bs-toggle="modal" data-bs-target="#modalTitulo">
                 <i class="fa fa-cloud-upload me-1"></i> Postar no Mural
             </button>
         </div>
 
-    
         <div id="canvas-container" class="d-flex justify-content-center"></div>
     </div>
 
-    
     <div class="modal fade" id="modalTitulo" tabindex="-1" aria-labelledby="modalTituloLabel" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content shadow-lg border-0 rounded-4">
@@ -119,6 +120,8 @@
         let ferramentaAtual = 'pincel'; 
         let larguraCanvas = Number("{{ largura }}") || 800;
         let alturaCanvas = Number("{{ altura }}") || 600;
+        let historico = [];
+        const MAX_HISTORICO = 20;
 
         function setup() {
             let canvas = createCanvas(larguraCanvas, alturaCanvas);
@@ -130,42 +133,77 @@
         }
 
         function draw() {
-         
-            if (mouseIsPressed && ferramentaAtual === 'pincel') {
-                stroke(corElemento.value);
-                strokeWeight(Number(espessuraElemento.value));
-                line(pmouseX, pmouseY, mouseX, mouseY);
+            if (mouseIsPressed && (mouseX >= 0 && mouseX <= width && mouseY >= 0 && mouseY <= height)) {
+                if (ferramentaAtual === 'pincel') {
+                    stroke(corElemento.value);
+                    strokeWeight(Number(espessuraElemento.value));
+                    line(pmouseX, pmouseY, mouseX, mouseY);
+                } else if (ferramentaAtual === 'borracha') {
+                    stroke(255);
+                    strokeWeight(Number(espessuraElemento.value));
+                    line(pmouseX, pmouseY, mouseX, mouseY);
+                }
             }
         }
 
-      
         function mousePressed() {
             if (mouseX >= 0 && mouseX < width && mouseY >= 0 && mouseY < height) {
+                salvarEstado();
                 if (ferramentaAtual === 'balde') {
                     floodFill(Math.floor(mouseX), Math.floor(mouseY), corElemento.value);
                 }
             }
         }
 
-        
-        function mudarFerramenta(ferramenta) {
-            ferramentaAtual = ferramenta;
-            let btnPincel = document.getElementById('btn-pincel');
-            let btnBalde = document.getElementById('btn-balde');
-            let grupoEspessura = document.getElementById('grupo-espessura');
+        function salvarEstado() {
+            if (historico.length >= MAX_HISTORICO) historico.shift();
+            historico.push(get());
+            document.getElementById('btn-undo').disabled = false;
+        }
 
-            if (ferramenta === 'pincel') {
-                btnPincel.className = 'btn btn-dark active';
-                btnBalde.className = 'btn btn-outline-dark';
-                grupoEspessura.style.display = 'flex';
-            } else {
-                btnBalde.className = 'btn btn-dark active';
-                btnPincel.className = 'btn btn-outline-dark';
-                grupoEspessura.style.display = 'none';
+        function desfazer() {
+            if (historico.length > 0) {
+                image(historico.pop(), 0, 0);
+            }
+            if (historico.length === 0) {
+                document.getElementById('btn-undo').disabled = true;
             }
         }
 
-      
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                desfazer();
+            }
+        });
+
+        function mudarFerramenta(ferramenta) {
+            ferramentaAtual = ferramenta;
+            let btnPincel = document.getElementById('btn-pincel');
+            let btnBorracha = document.getElementById('btn-borracha');
+            let btnBalde = document.getElementById('btn-balde');
+            let grupoEspessura = document.getElementById('grupo-espessura');
+            let grupoCor = document.getElementById('grupo-cor');
+
+            btnPincel.className = 'btn btn-outline-dark';
+            btnBorracha.className = 'btn btn-outline-dark';
+            btnBalde.className = 'btn btn-outline-dark';
+
+            if (ferramenta === 'pincel') {
+                btnPincel.className = 'btn btn-dark active';
+                grupoEspessura.style.display = 'flex';
+                grupoCor.style.display = 'flex';
+            } else if (ferramenta === 'borracha') {
+                btnBorracha.className = 'btn btn-dark active';
+                grupoEspessura.style.display = 'flex';
+                grupoCor.style.display = 'none';
+            } else {
+                btnBalde.className = 'btn btn-dark active';
+                grupoEspessura.style.display = 'none';
+                grupoCor.style.display = 'flex';
+            }
+        }
+
         function floodFill(startX, startY, hexColor) {
             loadPixels();
             
@@ -223,7 +261,6 @@
             updatePixels();
         }
 
-    
         function enviarParaMural() {
             let tituloInput = document.getElementById('input-titulo-desenho');
             let titulo = tituloInput.value.trim() || "Minha Obra de Arte";
@@ -255,10 +292,8 @@
                 alert("Ocorreu um erro de conexão ao postar.");
             });
         }
-
     </script>
 
- 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

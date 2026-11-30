@@ -95,7 +95,7 @@
 
     <div class="container">
         <!-- Barra superior: Nome à esquerda | Conta/Perfil à direita -->
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-5">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
             <a href="{{ url_for('index') }}" class="brand-badge">
                 <i class="fa fa-paint-brush brand-icon"></i>
                 <span>DrawningHall</span>
@@ -154,6 +154,18 @@
         </div>
         {% endif %}
 
+        <!-- Filtro Todos vs Seguindo -->
+        {% if usuario_atual %}
+        <div class="mb-4 d-flex gap-2">
+            <button type="button" class="btn btn-light btn-sm fw-bold px-3 rounded-pill shadow-sm" id="filtro-todos" onclick="filtrarMural('todos')">
+                <i class="fa fa-globe me-1"></i> Todos
+            </button>
+            <button type="button" class="btn btn-outline-light btn-sm fw-bold px-3 rounded-pill" id="filtro-seguindo" onclick="filtrarMural('seguindo')">
+                <i class="fa fa-users me-1"></i> Seguindo
+            </button>
+        </div>
+        {% endif %}
+
         <!-- Mural Público -->
         {% if not desenhos %}
         <div class="text-center text-white py-5">
@@ -164,22 +176,34 @@
         {% else %}
         <div class="row row-cols-1 row-cols-md-3 g-4">
             {% for item in desenhos %}
-            <div class="col">
+            <div class="col item-mural" data-autor="{{ item.autor }}" data-seguindo="{{ 'true' if item.autor in seguindo else 'false' }}">
                 <div class="card card-desenho h-100">
                     <img src="{{ item.imagem }}" class="card-img-top border-bottom" alt="Desenho de {{ item.autor }}">
                     <div class="card-body d-flex flex-column justify-content-between">
                         <div>
                             <h5 class="card-title fw-bold text-dark">{{ item.titulo }}</h5>
                             {% set foto_autor = fotos_autores.get(item.autor) if fotos_autores else None %}
-                            <p class="card-text text-muted small mb-3 d-flex align-items-center gap-2">
-                                <span>Publicado por:</span>
-                                {% if foto_autor %}
-                                    <img src="{{ foto_autor }}" alt="Foto de {{ item.autor }}" class="autor-avatar">
-                                {% else %}
-                                    <i class="fa fa-user-circle"></i>
+                            
+                            <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+                                <p class="card-text text-muted small mb-0 d-flex align-items-center gap-2">
+                                    {% if foto_autor %}
+                                        <img src="{{ foto_autor }}" alt="Foto de {{ item.autor }}" class="autor-avatar">
+                                    {% else %}
+                                        <i class="fa fa-user-circle"></i>
+                                    {% endif %}
+                                    <strong>{{ item.autor }}</strong>
+                                </p>
+
+                                {% if usuario_atual and usuario_atual != item.autor %}
+                                    {% set ja_segue = item.autor in seguindo %}
+                                    <button type="button" 
+                                            class="btn btn-sm rounded-pill px-3 {{ 'btn-primary' if ja_segue else 'btn-outline-primary' }} btn-seguir-{{ item.autor }}"
+                                            onclick="alternarSeguir('{{ item.autor }}')">
+                                        <i class="fa {{ 'fa-check' if ja_segue else 'fa-user-plus' }} me-1"></i>
+                                        <span>{{ 'Seguindo' if ja_segue else 'Seguir' }}</span>
+                                    </button>
                                 {% endif %}
-                                <strong>{{ item.autor }}</strong>
-                            </p>
+                            </div>
                         </div>
 
                         {% if usuario_atual == item.autor %}
@@ -381,6 +405,47 @@
                         preview.style.display = 'inline-block';
                     }
                 });
+            });
+        }
+
+        function alternarSeguir(autor) {
+            fetch(`/seguir/${encodeURIComponent(autor)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.sucesso) {
+                    document.querySelectorAll(`.btn-seguir-${CSS.escape(autor)}`).forEach(btn => {
+                        btn.className = `btn btn-sm rounded-pill px-3 ${data.seguindo ? 'btn-primary' : 'btn-outline-primary'} btn-seguir-${autor}`;
+                        btn.innerHTML = `<i class="fa ${data.seguindo ? 'fa-check' : 'fa-user-plus'} me-1"></i><span>${data.seguindo ? 'Seguindo' : 'Seguir'}</span>`;
+                    });
+
+                    document.querySelectorAll(`.item-mural[data-autor="${CSS.escape(autor)}"]`).forEach(card => {
+                        card.setAttribute('data-seguindo', data.seguindo ? 'true' : 'false');
+                    });
+                } else if (data.erro) {
+                    alert(data.erro);
+                }
+            })
+            .catch(err => console.error('Erro ao seguir:', err));
+        }
+
+        function filtrarMural(tipo) {
+            const btnTodos = document.getElementById('filtro-todos');
+            const btnSeguindo = document.getElementById('filtro-seguindo');
+
+            btnTodos.className = tipo === 'todos'
+                ? 'btn btn-light btn-sm fw-bold px-3 rounded-pill shadow-sm'
+                : 'btn btn-outline-light btn-sm fw-bold px-3 rounded-pill';
+
+            btnSeguindo.className = tipo === 'seguindo'
+                ? 'btn btn-light btn-sm fw-bold px-3 rounded-pill shadow-sm'
+                : 'btn btn-outline-light btn-sm fw-bold px-3 rounded-pill';
+
+            document.querySelectorAll('.item-mural').forEach(card => {
+                const exibe = tipo === 'todos' || card.getAttribute('data-seguindo') === 'true';
+                card.style.display = exibe ? 'block' : 'none';
             });
         }
 

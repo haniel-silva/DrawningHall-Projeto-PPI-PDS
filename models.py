@@ -13,3 +13,9 @@ class Desenho(db.Model):
     titulo = db.Column(db.String(100), nullable=False, default='Minha Arte')
     autor = db.Column(db.String(80), nullable=False)
     imagem = db.Column(db.Text, nullable=False)
+
+class Seguidor(db.Model):
+    __tablename__ = 'seguidores'
+    id = db.Column(db.Integer, primary_key=True)
+    seguidor = db.Column(db.String(80), nullable=False)
+    seguido = db.Column(db.String(80), nullable=False)
