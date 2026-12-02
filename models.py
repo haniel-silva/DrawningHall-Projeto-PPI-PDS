@@ -1,4 +1,6 @@
 from app import db
+from datetime import datetime
+
 
 class Usuario(db.Model):
     __tablename__ = 'usuarios'
@@ -32,3 +34,12 @@ class Curtida(db.Model):
     __table_args__ = (
         db.UniqueConstraint('usuario', 'desenho_id', name='uq_usuario_desenho_curtida'),
     )
+
+
+class Comentario(db.Model):
+    __tablename__ = 'comentarios'
+    id = db.Column(db.Integer, primary_key=True)
+    usuario = db.Column(db.String(80), nullable=False)
+    desenho_id = db.Column(db.Integer, db.ForeignKey('desenhos.id', ondelete='CASCADE'), nullable=False)
+    texto = db.Column(db.String(300), nullable=False)
+    criado_em = db.Column(db.DateTime, default=datetime.utcnow)
