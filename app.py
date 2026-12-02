@@ -86,8 +86,11 @@ def meu_mural():
     fotos_autores = {u.nome: u.foto_perfil for u in usuarios_db}
     foto_perfil = fotos_autores.get(usuario_atual)
 
-    qtd_seguidores = Seguidor.query.filter_by(seguido=usuario_atual).count()
-    qtd_seguindo = Seguidor.query.filter_by(seguidor=usuario_atual).count()
+    registros_seguidores = Seguidor.query.filter_by(seguido=usuario_atual).order_by(Seguidor.id.desc()).all()
+    lista_seguidores = [r.seguidor for r in registros_seguidores]
+
+    registros_seguindo = Seguidor.query.filter_by(seguidor=usuario_atual).order_by(Seguidor.id.desc()).all()
+    lista_seguindo = [r.seguido for r in registros_seguindo]
 
     meus_ids = [d.id for d in meus_desenhos]
 
@@ -124,8 +127,8 @@ def meu_mural():
         fotos_autores=fotos_autores,
         usuario_atual=usuario_atual,
         foto_perfil=foto_perfil,
-        qtd_seguidores=qtd_seguidores,
-        qtd_seguindo=qtd_seguindo,
+        lista_seguidores=lista_seguidores,
+        lista_seguindo=lista_seguindo,
         total_curtidas=total_curtidas,
         curtidos_usuario=curtidos_usuario,
         comentarios_por_desenho=comentarios_por_desenho
