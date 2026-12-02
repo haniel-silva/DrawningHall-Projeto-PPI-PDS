@@ -28,7 +28,6 @@ def obter_dados_mural(erro=None, aba_ativa='login'):
     )
     total_curtidas = {desenho_id: total for desenho_id, total in contagem_rows}
 
-    # Carrega todos os comentários organizados por desenho_id
     todos_comentarios = Comentario.query.order_by(Comentario.id.asc()).all()
     comentarios_por_desenho = {}
     for c in todos_comentarios:
@@ -69,6 +68,68 @@ def index():
 @app.route("/mural")
 def ver_mural():
     return obter_dados_mural()
+
+
+@app.route("/meu-mural")
+def meu_mural():
+    usuario_atual = session.get('usuario')
+    if not usuario_atual:
+        return redirect(url_for('index'))
+
+    meus_desenhos = (
+        Desenho.query.filter_by(autor=usuario_atual)
+        .order_by(Desenho.id.desc())
+        .all()
+    )
+
+    usuarios_db = Usuario.query.all()
+    fotos_autores = {u.nome: u.foto_perfil for u in usuarios_db}
+    foto_perfil = fotos_autores.get(usuario_atual)
+
+    qtd_seguidores = Seguidor.query.filter_by(seguido=usuario_atual).count()
+    qtd_seguindo = Seguidor.query.filter_by(seguidor=usuario_atual).count()
+
+    meus_ids = [d.id for d in meus_desenhos]
+
+    total_curtidas = {}
+    curtidos_usuario = set()
+    comentarios_por_desenho = {}
+
+    if meus_ids:
+        contagem_rows = (
+            db.session.query(Curtida.desenho_id, func.count(Curtida.id))
+            .filter(Curtida.desenho_id.in_(meus_ids))
+            .group_by(Curtida.desenho_id)
+            .all()
+        )
+        total_curtidas = {desenho_id: total for desenho_id, total in contagem_rows}
+
+        curtidas_reg = Curtida.query.filter(
+            Curtida.usuario == usuario_atual,
+            Curtida.desenho_id.in_(meus_ids)
+        ).all()
+        curtidos_usuario = {c.desenho_id for c in curtidas_reg}
+
+        comentarios_db = (
+            Comentario.query.filter(Comentario.desenho_id.in_(meus_ids))
+            .order_by(Comentario.id.asc())
+            .all()
+        )
+        for c in comentarios_db:
+            comentarios_por_desenho.setdefault(c.desenho_id, []).append(c)
+
+    return render_template(
+        'meu_mural.html',
+        desenhos=meus_desenhos,
+        fotos_autores=fotos_autores,
+        usuario_atual=usuario_atual,
+        foto_perfil=foto_perfil,
+        qtd_seguidores=qtd_seguidores,
+        qtd_seguindo=qtd_seguindo,
+        total_curtidas=total_curtidas,
+        curtidos_usuario=curtidos_usuario,
+        comentarios_por_desenho=comentarios_por_desenho
+    )
 
 
 @app.route("/seguir/<autor>", methods=["POST"])
@@ -177,7 +238,6 @@ def excluir_comentario(id_comentario):
         return jsonify({'sucesso': False, 'erro': 'Comentário não encontrado.'}), 404
 
     desenho = Desenho.query.get(comentario.desenho_id)
-    # Permite excluir se for o autor do comentário OU o dono do desenho
     if comentario.usuario != usuario_atual and (not desenho or desenho.autor != usuario_atual):
         return jsonify({'sucesso': False, 'erro': 'Sem permissão para excluir este comentário.'}), 403
 
@@ -238,7 +298,7 @@ def atualizar_foto():
         usuario.foto_perfil = foto_base64
         db.session.commit()
 
-    return redirect(url_for('index'))
+    return redirect(request.referrer or url_for('index'))
 
 
 @app.route("/logout")
@@ -293,7 +353,7 @@ def excluir(id_desenho):
         db.session.delete(desenho)
         db.session.commit()
 
-    return redirect(url_for('ver_mural'))
+    return redirect(request.referrer or url_for('ver_mural'))
 
 
 if __name__ == "__main__":
