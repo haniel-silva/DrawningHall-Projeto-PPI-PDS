@@ -78,6 +78,24 @@
             border: 1.5px solid #667eea;
             vertical-align: middle;
         }
+        .comentario-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid #667eea;
+            flex-shrink: 0;
+        }
+        .lista-comentarios {
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .comentario-item {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 0.85rem;
+        }
         .card-desenho {
             background: #fff;
             border: none;
@@ -206,13 +224,93 @@
                             </div>
                         </div>
 
-                        {% if usuario_atual == item.autor %}
-                        <form action="{{ url_for('excluir', id_desenho=item.id) }}" method="POST" class="mt-auto">
-                            <button type="submit" class="btn btn-outline-danger btn-sm w-100">
-                                <i class="fa fa-trash me-1"></i> Excluir Desenho
-                            </button>
-                        </form>
-                        {% endif %}
+                        {% set qtd_curtidas = total_curtidas.get(item.id, 0) if total_curtidas else 0 %}
+                        {% set ja_curtiu = item.id in curtidos_usuario if curtidos_usuario else False %}
+                        {% set lista_comentarios = comentarios_por_desenho.get(item.id, []) if comentarios_por_desenho else [] %}
+
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-2 border-top">
+                                <div class="d-flex align-items-center gap-2">
+                                    <button type="button"
+                                            id="btn-curtir-{{ item.id }}"
+                                            class="btn btn-sm rounded-pill px-3 {{ 'btn-danger' if ja_curtiu else 'btn-outline-danger' }}"
+                                            onclick="alternarCurtida('{{ item.id }}')"
+                                            title="{{ 'Descurtir' if ja_curtiu else 'Curtir' }}">
+                                        <i class="fa {{ 'fa-heart' if ja_curtiu else 'fa-heart-o' }} me-1"></i>
+                                        <span id="contador-curtidas-{{ item.id }}">{{ qtd_curtidas }}</span>
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn btn-outline-primary btn-sm rounded-pill px-3"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#comentarios-{{ item.id }}"
+                                            aria-expanded="false"
+                                            title="Ver comentários">
+                                        <i class="fa fa-comment-o me-1"></i>
+                                        <span id="contador-comentarios-{{ item.id }}">{{ lista_comentarios|length }}</span>
+                                    </button>
+                                </div>
+
+                                {% if usuario_atual == item.autor %}
+                                <form action="{{ url_for('excluir', id_desenho=item.id) }}" method="POST" class="m-0">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3" title="Excluir Desenho">
+                                        <i class="fa fa-trash me-1"></i> Excluir
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+
+                            <!-- Seção Expansível de Comentários -->
+                            <div class="collapse mt-3 pt-2 border-top" id="comentarios-{{ item.id }}">
+                                <div class="lista-comentarios d-flex flex-column gap-2 mb-2" id="lista-comentarios-{{ item.id }}">
+                                    {% if not lista_comentarios %}
+                                        <p class="text-muted small mb-0 text-center py-2 sem-comentarios">Nenhum comentário ainda.</p>
+                                    {% else %}
+                                        {% for c in lista_comentarios %}
+                                            {% set foto_c = fotos_autores.get(c.usuario) if fotos_autores else None %}
+                                            <div class="comentario-item d-flex justify-content-between align-items-start gap-2" id="comentario-item-{{ c.id }}">
+                                                <div class="d-flex align-items-start gap-2">
+                                                    {% if foto_c %}
+                                                        <img src="{{ foto_c }}" alt="{{ c.usuario }}" class="comentario-avatar mt-1">
+                                                    {% else %}
+                                                        <i class="fa fa-user-circle text-secondary mt-1" style="font-size: 1.3rem;"></i>
+                                                    {% endif %}
+                                                    <div>
+                                                        <strong class="d-block text-dark" style="font-size: 0.8rem;">{{ c.usuario }}</strong>
+                                                        <span class="text-secondary text-break">{{ c.texto }}</span>
+                                                    </div>
+                                                </div>
+                                                {% if usuario_atual and (usuario_atual == c.usuario or usuario_atual == item.autor) %}
+                                                    <button type="button" class="btn btn-link text-danger p-0 border-0" title="Excluir comentário" onclick="excluirComentario('{{ c.id }}')">
+                                                        <i class="fa fa-times"></i>
+                                                    </button>
+                                                {% endif %}
+                                            </div>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+
+                                {% if usuario_atual %}
+                                    <form onsubmit="enviarComentario(event, '{{ item.id }}')" class="d-flex gap-1 mt-2">
+                                        <input type="text"
+                                               id="input-comentario-{{ item.id }}"
+                                               class="form-control form-control-sm rounded-pill"
+                                               placeholder="Escreva um comentário..."
+                                               maxlength="300"
+                                               required>
+                                        <button type="submit" class="btn btn-custom btn-sm rounded-pill px-3" title="Enviar">
+                                            <i class="fa fa-paper-plane"></i>
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <div class="text-center mt-2">
+                                        <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" onclick="abrirModalConta('login')">
+                                            Entre para comentar
+                                        </button>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -328,6 +426,12 @@
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
         }
 
+        function escapeHtml(texto) {
+            const div = document.createElement('div');
+            div.textContent = texto;
+            return div.innerHTML;
+        }
+
         function processarImagemPerfil(fileInput, callback, maxSize = 200) {
             const file = fileInput && fileInput.files && fileInput.files[0];
             if (!file) {
@@ -406,6 +510,113 @@
                     }
                 });
             });
+        }
+
+        function alternarCurtida(idDesenho) {
+            fetch(`/curtir/${idDesenho}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(async res => {
+                const data = await res.json();
+                if (res.status === 401) {
+                    abrirModalConta('login');
+                    return;
+                }
+                if (data.sucesso) {
+                    const btn = document.getElementById(`btn-curtir-${idDesenho}`);
+                    const icone = btn.querySelector('i');
+                    const contador = document.getElementById(`contador-curtidas-${idDesenho}`);
+
+                    btn.className = `btn btn-sm rounded-pill px-3 ${data.curtiu ? 'btn-danger' : 'btn-outline-danger'}`;
+                    btn.title = data.curtiu ? 'Descurtir' : 'Curtir';
+                    icone.className = `fa ${data.curtiu ? 'fa-heart' : 'fa-heart-o'} me-1`;
+                    contador.textContent = data.total;
+                } else if (data.erro) {
+                    alert(data.erro);
+                }
+            })
+            .catch(err => console.error('Erro ao curtir:', err));
+        }
+
+        function enviarComentario(event, idDesenho) {
+            event.preventDefault();
+            const input = document.getElementById(`input-comentario-${idDesenho}`);
+            const texto = input.value.trim();
+            if (!texto) return;
+
+            fetch(`/comentar/${idDesenho}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ texto: texto })
+            })
+            .then(async res => {
+                const data = await res.json();
+                if (res.status === 401) {
+                    abrirModalConta('login');
+                    return;
+                }
+                if (data.sucesso) {
+                    const lista = document.getElementById(`lista-comentarios-${idDesenho}`);
+                    const vazio = lista.querySelector('.sem-comentarios');
+                    if (vazio) vazio.remove();
+
+                    const c = data.comentario;
+                    const avatarHtml = c.foto
+                        ? `<img src="${escapeHtml(c.foto)}" alt="${escapeHtml(c.usuario)}" class="comentario-avatar mt-1">`
+                        : `<i class="fa fa-user-circle text-secondary mt-1" style="font-size: 1.3rem;"></i>`;
+
+                    const novoItem = document.createElement('div');
+                    novoItem.className = 'comentario-item d-flex justify-content-between align-items-start gap-2';
+                    novoItem.id = `comentario-item-${c.id}`;
+                    novoItem.innerHTML = `
+                        <div class="d-flex align-items-start gap-2">
+                            ${avatarHtml}
+                            <div>
+                                <strong class="d-block text-dark" style="font-size: 0.8rem;">${escapeHtml(c.usuario)}</strong>
+                                <span class="text-secondary text-break">${escapeHtml(c.texto)}</span>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-link text-danger p-0 border-0" title="Excluir comentário" onclick="excluirComentario('${c.id}')">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    `;
+
+                    lista.appendChild(novoItem);
+                    lista.scrollTop = lista.scrollHeight;
+                    input.value = '';
+
+                    document.getElementById(`contador-comentarios-${idDesenho}`).textContent = data.total;
+                } else if (data.erro) {
+                    alert(data.erro);
+                }
+            })
+            .catch(err => console.error('Erro ao comentar:', err));
+        }
+
+        function excluirComentario(idComentario) {
+            fetch(`/excluir-comentario/${idComentario}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.sucesso) {
+                    const item = document.getElementById(`comentario-item-${idComentario}`);
+                    if (item) item.remove();
+
+                    const lista = document.getElementById(`lista-comentarios-${data.id_desenho}`);
+                    if (lista && lista.children.length === 0) {
+                        lista.innerHTML = '<p class="text-muted small mb-0 text-center py-2 sem-comentarios">Nenhum comentário ainda.</p>';
+                    }
+
+                    const contador = document.getElementById(`contador-comentarios-${data.id_desenho}`);
+                    if (contador) contador.textContent = data.total;
+                } else if (data.erro) {
+                    alert(data.erro);
+                }
+            })
+            .catch(err => console.error('Erro ao excluir comentário:', err));
         }
 
         function alternarSeguir(autor) {
