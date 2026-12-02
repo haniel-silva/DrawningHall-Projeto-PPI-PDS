@@ -213,7 +213,7 @@
                             <button type="button"
                                     id="btn-curtir-{{ item.id }}"
                                     class="btn btn-sm rounded-pill px-3 {{ 'btn-danger' if ja_curtiu else 'btn-outline-danger' }}"
-                                    onclick="alternarCurtida('{{item.id}}')">
+                                    onclick="alternarCurtida('{{ item.id }}')"
                                     title="{{ 'Descurtir' if ja_curtiu else 'Curtir' }}">
                                 <i class="fa {{ 'fa-heart' if ja_curtiu else 'fa-heart-o' }} me-1"></i>
                                 <span id="contador-curtidas-{{ item.id }}">{{ qtd_curtidas }}</span>
