@@ -36,7 +36,6 @@ Aplicação web interativa para criação e compartilhamento de desenhos digitai
 * **Backend:** Python, Flask, Flask-SQLAlchemy, Flask-Migrate, Werkzeug
 * **Frontend:** HTML5, Jinja2, CSS3, Bootstrap 5, JavaScript, **p5.js**, Font Awesome
 * **Banco de Dados:** PostgreSQL (**Supabase**)
-* **Testes Automatizados:** Pytest
 * **Versionamento, Gestão e Deploy:** Git, GitHub Desktop, GitHub, GitHub Projects, **Vercel**
 
 ---
@@ -56,14 +55,14 @@ DrawningHall/
 
 ## Como rodar o projeto
 
-Opção 1: Flask Run
+## pção 1: Flask Run
 
-1. Clone o repositório
+1. **Clone o repositório**
 
 git clone https://github.com/haniel-silva/DrawningHall-Projeto-PPI-PDS
 cd DrawningHall-Projeto-PPI-PDS
 
-2. Crie e ative o ambiente virtual
+2. **Crie e ative o ambiente virtual**
 
 python -m venv venv
 # Windows:
@@ -71,18 +70,27 @@ venv\Scripts\activate
 # Linux/macOS:
 source venv/bin/activate
 
-3. Instalar as dependências
+3. **Instale as dependências**
 
 pip install -r requirements.txt
 
-4. Execute a aplicação
+4. **Execute a aplicação**
 
 flask run
 
-4. Crie um arquivo .env
+4. **Configure as variáveis de ambiente:**
 
-Crie um arquivo .env na raiz do projeto e coloque as variáveis de ambiente compartilhadas privadamente.
+   Crie um arquivo `.env` na raiz do projeto com as variáveis abaixo (usando as credenciais configuradas no ambiente/banco):
+   
+   ```env
+   CURRENT_DATABASE=postgresql
+   DB_PASSWORD=sua-senha-do-banco
+   DB_USERNAME=postgres.seu-usuario-supabase
+   DB_HOST=aws-0-us-west-2.pooler.supabase.com
+   DB_PORT=6543
+   DB_NAME=postgres
+   SECRET_KEY=sua-chave-secreta
 
-Opção 2: Vercel
+## Opção 2: Vercel
 
 Acesse o link público do Vercel (https://drawning-hall-projeto-ppi-pds.vercel.app/)
