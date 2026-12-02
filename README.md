@@ -1,2 +1,88 @@
 # DrawningHall-Projeto-PPI-PDS
-Membros: Haniel Silva de Oliveira, Larissa de Fátima Silva, Yasmin Carla Gomes de Moura Oliveira 
+Membros: **Haniel Silva de Oliveira**, **Larissa de Fátima Silva**, **Yasmin Carla Gomes de Moura Oliveira** 
+
+Aplicação web interativa para criação e compartilhamento de desenhos digitais em um mural comunitário, desenvolvida como projeto integrador das disciplinas de **Programação para Internet (PPI)** e **Projeto de Desenvolvimento de Software (PDS)**.
+
+* **Aplicação na Nuvem (Vercel):** `https://drawning-hall-projeto-ppi-pds.vercel.app/`
+* **Repositório e Quadro Kanban (GitHub / GitHub Projects):** `https://github.com/users/haniel-silva/projects/1`
+
+---
+
+---
+
+## Funcionalidades
+
+* **Autenticação, Perfil e Controle de Acesso**
+  * Cadastro e login de usuários com gerenciamento de sessão via Flask.
+  * Armazenamento seguro de senhas com hash (`generate_password_hash` e `check_password_hash` do `werkzeug.security`).
+  * Definição e atualização de foto de perfil em Base64.
+  * Proteção de rotas restritas a usuários autenticados.
+* **Configuração e Estúdio de Desenho (`p5.js`)**
+  * Definição personalizada de largura e altura do canvas antes de iniciar o desenho.
+  * Ferramenta de **pincel** com seleção de cor e ajuste de espessura.
+  * Ferramenta de **balde de tinta** (*flood fill*) para preenchimento de áreas.
+  * Botão de **limpar todo o desenho** com confirmação e proteção para não disparar durante a interação com o modal de publicação.
+  * Ferramentea de **color picker** para pegar cores desenhadas na tela
+  * Exportação da arte em PNG (Base64) para publicação no mural.
+* **Mural Público e Interação Social**
+  * Exibição pública dos desenhos em ordem cronológica inversa (mais recentes primeiro) com título, autor e foto de perfil.
+  * Exclusão de desenhos pertencentes ao usuário autenticado.
+  * Sistema de seguidores entre usuários.
+
+---
+
+## Tecnologias Utilizadas
+
+* **Backend:** Python, Flask, Flask-SQLAlchemy, Flask-Migrate, Werkzeug
+* **Frontend:** HTML5, Jinja2, CSS3, Bootstrap 5, JavaScript, **p5.js**, Font Awesome
+* **Banco de Dados:** PostgreSQL (**Supabase**)
+* **Testes Automatizados:** Pytest
+* **Versionamento, Gestão e Deploy:** Git, GitHub Desktop, GitHub, GitHub Projects, **Vercel**
+
+---
+
+## Estrutura do Projeto
+
+DrawningHall/
+├── app.py                  # Rotas e regras de negócio da aplicação Flask
+├── models.py               # Modelos do banco de dados (Usuario, Desenho, Seguidor)
+├── config.py               # Configurações da aplicação e conexão com o banco
+├── templates/
+│   ├── mural.html          # Mural de desenhos, autenticação, perfil e seguidores
+│   ├── setup.html          # Configuração das dimensões do canvas
+│   └── desenho.html        # Estúdio de desenho com p5.js e modal de publicação
+│   └── index.html          # Página de cadastro/login
+└── README.md
+
+## Como rodar o projeto
+
+Opção 1: Flask Run
+
+1. Clone o repositório
+
+git clone https://github.com/haniel-silva/DrawningHall-Projeto-PPI-PDS
+cd DrawningHall-Projeto-PPI-PDS
+
+2. Crie e ative o ambiente virtual
+
+python -m venv venv
+# Windows:
+venv\Scripts\activate
+# Linux/macOS:
+source venv/bin/activate
+
+3. Instalar as dependências
+
+pip install -r requirements.txt
+
+4. Execute a aplicação
+
+flask run
+
+4. Crie um arquivo .env
+
+Crie um arquivo .env na raiz do projeto e coloque as variáveis de ambiente compartilhadas privadamente.
+
+Opção 2: Vercel
+
+Acesse o link público do Vercel (https://drawning-hall-projeto-ppi-pds.vercel.app/)
