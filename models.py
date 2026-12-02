@@ -21,3 +21,14 @@ class Seguidor(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     seguidor = db.Column(db.String(80), nullable=False)
     seguido = db.Column(db.String(80), nullable=False)
+
+
+class Curtida(db.Model):
+    __tablename__ = 'curtidas'
+    id = db.Column(db.Integer, primary_key=True)
+    usuario = db.Column(db.String(80), nullable=False)
+    desenho_id = db.Column(db.Integer, db.ForeignKey('desenhos.id', ondelete='CASCADE'), nullable=False)
+
+    __table_args__ = (
+        db.UniqueConstraint('usuario', 'desenho_id', name='uq_usuario_desenho_curtida'),
+    )
