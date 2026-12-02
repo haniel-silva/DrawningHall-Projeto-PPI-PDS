@@ -13,7 +13,7 @@ app.secret_key = os.environ.get('SECRET_KEY', 'chavesecreta123')
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 
-from models import Usuario, Desenho, Seguidor, Curtida
+from models import Usuario, Desenho, Seguidor, Curtida, Comentario
 
 
 def obter_dados_mural(erro=None, aba_ativa='login'):
@@ -27,6 +27,12 @@ def obter_dados_mural(erro=None, aba_ativa='login'):
         .all()
     )
     total_curtidas = {desenho_id: total for desenho_id, total in contagem_rows}
+
+    # Carrega todos os comentários organizados por desenho_id
+    todos_comentarios = Comentario.query.order_by(Comentario.id.asc()).all()
+    comentarios_por_desenho = {}
+    for c in todos_comentarios:
+        comentarios_por_desenho.setdefault(c.desenho_id, []).append(c)
 
     usuario_atual = session.get('usuario')
     foto_perfil = fotos_autores.get(usuario_atual) if usuario_atual else None
@@ -49,6 +55,7 @@ def obter_dados_mural(erro=None, aba_ativa='login'):
         seguindo=lista_seguindo,
         total_curtidas=total_curtidas,
         curtidos_usuario=curtidos_usuario,
+        comentarios_por_desenho=comentarios_por_desenho,
         erro=erro,
         aba_ativa=aba_ativa
     )
@@ -115,6 +122,71 @@ def curtir_desenho(id_desenho):
 
     total = Curtida.query.filter_by(desenho_id=id_desenho).count()
     return jsonify({'sucesso': True, 'curtiu': curtiu, 'total': total})
+
+
+@app.route("/comentar/<int:id_desenho>", methods=["POST"])
+def comentar_desenho(id_desenho):
+    usuario_atual = session.get('usuario')
+    if not usuario_atual:
+        return jsonify({'sucesso': False, 'erro': 'Faça login para comentar.'}), 401
+
+    desenho = Desenho.query.get(id_desenho)
+    if not desenho:
+        return jsonify({'sucesso': False, 'erro': 'Desenho não encontrado.'}), 404
+
+    dados = request.get_json(silent=True) or {}
+    texto = (dados.get('texto') or request.form.get('texto') or '').strip()
+
+    if not texto:
+        return jsonify({'sucesso': False, 'erro': 'O comentário não pode estar vazio.'}), 400
+
+    if len(texto) > 300:
+        return jsonify({'sucesso': False, 'erro': 'O comentário deve ter no máximo 300 caracteres.'}), 400
+
+    novo_comentario = Comentario(
+        usuario=usuario_atual,
+        desenho_id=id_desenho,
+        texto=texto
+    )
+    db.session.add(novo_comentario)
+    db.session.commit()
+
+    usuario_obj = Usuario.query.filter_by(nome=usuario_atual).first()
+    total = Comentario.query.filter_by(desenho_id=id_desenho).count()
+
+    return jsonify({
+        'sucesso': True,
+        'comentario': {
+            'id': novo_comentario.id,
+            'usuario': novo_comentario.usuario,
+            'texto': novo_comentario.texto,
+            'foto': usuario_obj.foto_perfil if usuario_obj else None
+        },
+        'total': total
+    })
+
+
+@app.route("/excluir-comentario/<int:id_comentario>", methods=["POST"])
+def excluir_comentario(id_comentario):
+    usuario_atual = session.get('usuario')
+    if not usuario_atual:
+        return jsonify({'sucesso': False, 'erro': 'Não autenticado.'}), 401
+
+    comentario = Comentario.query.get(id_comentario)
+    if not comentario:
+        return jsonify({'sucesso': False, 'erro': 'Comentário não encontrado.'}), 404
+
+    desenho = Desenho.query.get(comentario.desenho_id)
+    # Permite excluir se for o autor do comentário OU o dono do desenho
+    if comentario.usuario != usuario_atual and (not desenho or desenho.autor != usuario_atual):
+        return jsonify({'sucesso': False, 'erro': 'Sem permissão para excluir este comentário.'}), 403
+
+    id_desenho = comentario.desenho_id
+    db.session.delete(comentario)
+    db.session.commit()
+
+    total = Comentario.query.filter_by(desenho_id=id_desenho).count()
+    return jsonify({'sucesso': True, 'total': total, 'id_desenho': id_desenho})
 
 
 @app.route("/login", methods=["POST"])
@@ -217,6 +289,7 @@ def excluir(id_desenho):
 
     if desenho and desenho.autor == session['usuario']:
         Curtida.query.filter_by(desenho_id=id_desenho).delete()
+        Comentario.query.filter_by(desenho_id=id_desenho).delete()
         db.session.delete(desenho)
         db.session.commit()
 
