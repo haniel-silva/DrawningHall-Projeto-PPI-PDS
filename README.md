@@ -55,7 +55,7 @@ DrawningHall/
 
 ## Como rodar o projeto
 
-## pção 1: Flask Run
+## Opção 1: Flask Run
 
 1. **Clone o repositório**
 
@@ -81,7 +81,7 @@ flask run
 4. **Configure as variáveis de ambiente:**
 
    Crie um arquivo `.env` na raiz do projeto com as variáveis abaixo (usando as credenciais configuradas no ambiente/banco):
-   
+
    ```env
    CURRENT_DATABASE=postgresql
    DB_PASSWORD=sua-senha-do-banco
