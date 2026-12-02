@@ -206,13 +206,27 @@
                             </div>
                         </div>
 
-                        {% if usuario_atual == item.autor %}
-                        <form action="{{ url_for('excluir', id_desenho=item.id) }}" method="POST" class="mt-auto">
-                            <button type="submit" class="btn btn-outline-danger btn-sm w-100">
-                                <i class="fa fa-trash me-1"></i> Excluir Desenho
+                        {% set qtd_curtidas = total_curtidas.get(item.id, 0) if total_curtidas else 0 %}
+                        {% set ja_curtiu = item.id in curtidos_usuario if curtidos_usuario else False %}
+
+                        <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-2 border-top">
+                            <button type="button"
+                                    id="btn-curtir-{{ item.id }}"
+                                    class="btn btn-sm rounded-pill px-3 {{ 'btn-danger' if ja_curtiu else 'btn-outline-danger' }}"
+                                    onclick="alternarCurtida('{{item.id}}')">
+                                    title="{{ 'Descurtir' if ja_curtiu else 'Curtir' }}">
+                                <i class="fa {{ 'fa-heart' if ja_curtiu else 'fa-heart-o' }} me-1"></i>
+                                <span id="contador-curtidas-{{ item.id }}">{{ qtd_curtidas }}</span>
                             </button>
-                        </form>
-                        {% endif %}
+
+                            {% if usuario_atual == item.autor %}
+                            <form action="{{ url_for('excluir', id_desenho=item.id) }}" method="POST" class="m-0">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3" title="Excluir Desenho">
+                                    <i class="fa fa-trash me-1"></i> Excluir
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -406,6 +420,33 @@
                     }
                 });
             });
+        }
+
+        function alternarCurtida(idDesenho) {
+            fetch(`/curtir/${idDesenho}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(async res => {
+                const data = await res.json();
+                if (res.status === 401) {
+                    abrirModalConta('login');
+                    return;
+                }
+                if (data.sucesso) {
+                    const btn = document.getElementById(`btn-curtir-${idDesenho}`);
+                    const icone = btn.querySelector('i');
+                    const contador = document.getElementById(`contador-curtidas-${idDesenho}`);
+
+                    btn.className = `btn btn-sm rounded-pill px-3 ${data.curtiu ? 'btn-danger' : 'btn-outline-danger'}`;
+                    btn.title = data.curtiu ? 'Descurtir' : 'Curtir';
+                    icone.className = `fa ${data.curtiu ? 'fa-heart' : 'fa-heart-o'} me-1`;
+                    contador.textContent = data.total;
+                } else if (data.erro) {
+                    alert(data.erro);
+                }
+            })
+            .catch(err => console.error('Erro ao curtir:', err));
         }
 
         function alternarSeguir(autor) {
