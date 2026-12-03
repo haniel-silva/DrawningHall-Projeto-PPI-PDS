@@ -12,6 +12,7 @@ Aplicação web interativa para criação e compartilhamento de desenhos digitai
 
 ## Funcionalidades
 
+<<<<<<< Updated upstream
 * **Autenticação, Perfil e Controle de Acesso**
   * Cadastro e login de usuários com gerenciamento de sessão via Flask.
   * Armazenamento seguro de senhas com hash (`generate_password_hash` e `check_password_hash` do `werkzeug.security`).
@@ -28,6 +29,27 @@ Aplicação web interativa para criação e compartilhamento de desenhos digitai
   * Exibição pública dos desenhos em ordem cronológica inversa (mais recentes primeiro) com título, autor e foto de perfil.
   * Exclusão de desenhos pertencentes ao usuário autenticado.
   * Sistema de seguidores entre usuários.
+=======
+- **Autenticação, Perfil e Controle de Acesso**
+  - Cadastro e login de usuários com gerenciamento de sessão via Flask.
+  - Armazenamento seguro de senhas com hash (`generate_password_hash` e `check_password_hash` do `werkzeug.security`).
+  - Definição e atualização de foto de perfil em Base64.
+  - Proteção de rotas restritas a usuários autenticados (como `/meu-mural`, `/setup`, `/desenho` e `/salvar-mural`).
+- **Configuração e Frontend de Desenho (`p5.js`)**
+  - Definição personalizada de largura e altura do canvas antes de iniciar o desenho.
+  - Ferramenta de **pincel** com seleção de cor e ajuste de espessura, além de **borracha** e **desfazer** (`Ctrl+Z`).
+  - Ferramenta de **balde de tinta** (*flood fill*) para preenchimento de áreas.
+  - Ferramenta de **color picker** (conta-gotas) para capturar cores diretamente na tela.
+  - Botão de **limpar todo o desenho** com confirmação e proteção para não disparar durante a interação com o modal de publicação.
+  - Exportação da arte em PNG (Base64) para publicação no mural.
+- **Mural Público, Meu Mural e Interação Social**
+  - Exibição pública dos desenhos em ordem cronológica inversa (mais recentes primeiro) com título, autor e foto de perfil, além de filtro entre **Todos** e **Seguindo**.
+  - Área `/meu-mural` com os desenhos do usuário autenticado e listas de seguidores e seguindo.
+  - **Importação de imagens** do computador diretamente para o mural pessoal e **exportação (download em PNG)** de qualquer desenho publicado.
+  - Curtidas, comentários e exclusão de comentários (pelo autor do comentário ou dono do desenho).
+  - Exclusão de desenhos pertencentes ao usuário autenticado.
+  - Sistema de seguidores entre usuários.
+>>>>>>> Stashed changes
 
 ---
 
@@ -47,10 +69,21 @@ DrawningHall/
 ├── models.py               # Modelos do banco de dados (Usuario, Desenho, Seguidor)
 ├── config.py               # Configurações da aplicação e conexão com o banco
 ├── templates/
+<<<<<<< Updated upstream
 │   ├── mural.html          # Mural de desenhos, autenticação, perfil e seguidores
 │   ├── setup.html          # Configuração das dimensões do canvas
 │   └── desenho.html        # Estúdio de desenho com p5.js e modal de publicação
 │   └── index.html          # Página de cadastro/login
+=======
+│   ├── index.html          # Página inicial / acesso da aplicação
+│   ├── mural.html          # Mural público, autenticação, perfil e interações sociais
+│   ├── meu_mural.html      # Painel pessoal, importação/exportação de desenhos e conexões
+│   ├── setup.html          # Configuração das dimensões do canvas
+│   └── desenho.html        # Frontend de desenho com p5.js e modal de publicação
+├── tests/
+│   ├── __init__.py
+│   └── test_sistema.py     # Testes automatizados do sistema com pytest
+>>>>>>> Stashed changes
 └── README.md
 
 ## Como rodar o projeto

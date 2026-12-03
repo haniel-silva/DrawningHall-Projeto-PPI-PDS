@@ -36,7 +36,7 @@
             opacity: 0.92;
             color: #fff;
         }
-        .perfil-header-card {
+        .perfil-header-card, .importar-card {
             background: rgba(255, 255, 255, 0.97);
             border-radius: 18px;
             box-shadow: 0 8px 24px rgba(0,0,0,0.15);
@@ -185,12 +185,35 @@
             </div>
         </div>
 
+        <!-- Importar Desenho do Computador -->
+        <div class="importar-card p-3 p-md-4 mb-4">
+            <form id="form-importar-desenho" onsubmit="importarDesenhoPC(event)" class="row g-2 align-items-center">
+                <div class="col-12 col-md-4">
+                    <div class="fw-bold text-dark">
+                        <i class="fa fa-upload text-primary me-1"></i> Importar desenho do PC
+                    </div>
+                    <div class="small text-muted">Envie uma imagem do seu computador para o mural</div>
+                </div>
+                <div class="col-12 col-sm-6 col-md-4">
+                    <input type="file" id="input-arquivo-importar" accept="image/*" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-12 col-sm-6 col-md-2">
+                    <input type="text" id="input-titulo-importar" class="form-control form-control-sm" placeholder="Título (opcional)" maxlength="120">
+                </div>
+                <div class="col-12 col-md-2 d-grid">
+                    <button type="submit" id="btn-importar-desenho" class="btn btn-custom btn-sm fw-bold py-2 rounded-3">
+                        <i class="fa fa-upload me-1"></i> Importar
+                    </button>
+                </div>
+            </form>
+        </div>
+
         <!-- Desenhos Pessoais -->
         {% if not desenhos %}
         <div class="text-center text-white py-5">
             <i class="fa fa-paint-brush fa-3x mb-3 opacity-75"></i>
             <h3>Você ainda não publicou nenhum desenho!</h3>
-            <p class="text-white-50 mb-3">Clique em "Novo Desenho" para criar sua primeira arte.</p>
+            <p class="text-white-50 mb-3">Clique em "Novo Desenho" ou importe uma imagem do seu PC acima.</p>
             <a href="{{ url_for('definicao') }}" class="btn btn-light fw-bold px-4 rounded-pill shadow-sm">
                 <i class="fa fa-plus me-1"></i> Começar a Desenhar
             </a>
@@ -233,11 +256,22 @@
                                     </button>
                                 </div>
 
-                                <form action="{{ url_for('excluir', id_desenho=item.id) }}" method="POST" class="m-0">
-                                    <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3" title="Excluir Desenho">
-                                        <i class="fa fa-trash me-1"></i> Excluir
+                                <div class="d-flex align-items-center gap-1">
+                                    <button type="button"
+                                            class="btn btn-outline-success btn-sm rounded-pill px-3"
+                                            data-imagem="{{ item.imagem }}"
+                                            data-titulo="{{ item.titulo }}"
+                                            onclick="exportarDesenho(this.dataset.imagem, this.dataset.titulo)"
+                                            title="Exportar desenho">
+                                        <i class="fa fa-download me-1"></i> Exportar
                                     </button>
-                                </form>
+
+                                    <form action="{{ url_for('excluir', id_desenho=item.id) }}" method="POST" class="m-0">
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3" title="Excluir Desenho">
+                                            <i class="fa fa-trash me-1"></i> Excluir
+                                        </button>
+                                    </form>
+                                </div>
                             </div>
 
                             <!-- Seção Expansível de Comentários -->
@@ -407,6 +441,136 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         let totalSeguindoAtual = Number("{{ lista_seguindo|length }}");
+
+        function slugNomeArquivo(titulo) {
+            const limpo = (titulo || 'desenho')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9-_]+/g, '-')
+                .replace(/^-+|-+$/g, '');
+            return (limpo || 'desenho') + '.png';
+        }
+
+        function exportarDesenho(imagemSrc, titulo) {
+            if (!imagemSrc) return;
+            const nomeArquivo = slugNomeArquivo(titulo);
+
+            if (imagemSrc.startsWith('data:image/')) {
+                const link = document.createElement('a');
+                link.href = imagemSrc;
+                link.download = nomeArquivo;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                return;
+            }
+
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                canvas.width = img.naturalWidth || img.width;
+                canvas.height = img.naturalHeight || img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+
+                const link = document.createElement('a');
+                link.href = canvas.toDataURL('image/png');
+                link.download = nomeArquivo;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            };
+            img.onerror = function() {
+                window.open(imagemSrc, '_blank');
+            };
+            img.src = imagemSrc;
+        }
+
+        function importarDesenhoPC(event) {
+            event.preventDefault();
+            const fileInput = document.getElementById('input-arquivo-importar');
+            const tituloInput = document.getElementById('input-titulo-importar');
+            const btnImportar = document.getElementById('btn-importar-desenho');
+
+            const file = fileInput && fileInput.files && fileInput.files[0];
+            if (!file) {
+                alert("Selecione uma imagem do seu computador.");
+                return;
+            }
+
+            if (!file.type || !file.type.startsWith('image/')) {
+                alert("Escolha um arquivo de imagem válido.");
+                return;
+            }
+
+            const nomeSemExtensao = file.name.replace(/\.[^/.]+$/, '');
+            const titulo = (tituloInput.value || '').trim() || nomeSemExtensao || "Desenho Importado";
+
+            btnImportar.disabled = true;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const maxLado = 1000;
+                    let largura = img.width;
+                    let altura = img.height;
+
+                    if (largura > maxLado || altura > maxLado) {
+                        if (largura > altura) {
+                            altura = Math.round((altura * maxLado) / largura);
+                            largura = maxLado;
+                        } else {
+                            largura = Math.round((largura * maxLado) / altura);
+                            altura = maxLado;
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = largura;
+                    canvas.height = altura;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, largura, altura);
+                    ctx.drawImage(img, 0, 0, largura, altura);
+
+                    const dataUrl = canvas.toDataURL('image/png');
+
+                    fetch("{{ url_for('salvar_mural') }}", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded",
+                        },
+                        body: `imagem_base64=${encodeURIComponent(dataUrl)}&titulo_desenho=${encodeURIComponent(titulo)}`
+                    })
+                    .then(response => {
+                        if (response.ok) {
+                            window.location.reload();
+                        } else {
+                            alert("Erro ao importar o desenho para o mural.");
+                            btnImportar.disabled = false;
+                        }
+                    })
+                    .catch(error => {
+                        console.error("Erro:", error);
+                        alert("Ocorreu um erro de conexão ao importar.");
+                        btnImportar.disabled = false;
+                    });
+                };
+                img.onerror = function() {
+                    alert("Não foi possível ler a imagem selecionada.");
+                    btnImportar.disabled = false;
+                };
+                img.src = e.target.result;
+            };
+            reader.onerror = function() {
+                alert("Erro ao carregar o arquivo do computador.");
+                btnImportar.disabled = false;
+            };
+            reader.readAsDataURL(file);
+        }
 
         function abrirModalConexoes(aba) {
             const tabEl = document.querySelector(aba === 'seguindo' ? '#tab-seguindo' : '#tab-seguidores');
