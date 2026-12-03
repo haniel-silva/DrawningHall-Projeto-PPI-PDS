@@ -15,16 +15,17 @@ Aplicação web interativa para criação e compartilhamento de desenhos digitai
   - Armazenamento seguro de senhas com hash (`generate_password_hash` e `check_password_hash` do `werkzeug.security`).
   - Definição e atualização de foto de perfil em Base64.
   - Proteção de rotas restritas a usuários autenticados (como `/meu-mural`, `/setup`, `/desenho` e `/salvar-mural`).
-- **Configuração e Estúdio de Desenho (`p5.js`)**
+- **Configuração e Frontend de Desenho (`p5.js`)**
   - Definição personalizada de largura e altura do canvas antes de iniciar o desenho.
-  - Ferramenta de **pincel** com seleção de cor e ajuste de espessura.
+  - Ferramenta de **pincel** com seleção de cor e ajuste de espessura, além de **borracha** e **desfazer** (`Ctrl+Z`).
   - Ferramenta de **balde de tinta** (*flood fill*) para preenchimento de áreas.
-  - Ferramenta de **color picker** para capturar cores diretamente na tela.
+  - Ferramenta de **color picker** (conta-gotas) para capturar cores diretamente na tela.
   - Botão de **limpar todo o desenho** com confirmação e proteção para não disparar durante a interação com o modal de publicação.
   - Exportação da arte em PNG (Base64) para publicação no mural.
 - **Mural Público, Meu Mural e Interação Social**
-  - Exibição pública dos desenhos em ordem cronológica inversa (mais recentes primeiro) com título, autor e foto de perfil.
+  - Exibição pública dos desenhos em ordem cronológica inversa (mais recentes primeiro) com título, autor e foto de perfil, além de filtro entre **Todos** e **Seguindo**.
   - Área `/meu-mural` com os desenhos do usuário autenticado e listas de seguidores e seguindo.
+  - **Importação de imagens** do computador diretamente para o mural pessoal e **exportação (download em PNG)** de qualquer desenho publicado.
   - Curtidas, comentários e exclusão de comentários (pelo autor do comentário ou dono do desenho).
   - Exclusão de desenhos pertencentes ao usuário autenticado.
   - Sistema de seguidores entre usuários.
@@ -51,9 +52,9 @@ DrawningHall/
 ├── templates/
 │   ├── index.html          # Página inicial / acesso da aplicação
 │   ├── mural.html          # Mural público, autenticação, perfil e interações sociais
-│   ├── meu_mural.html      # Painel pessoal de desenhos e conexões do usuário
+│   ├── meu_mural.html      # Painel pessoal, importação/exportação de desenhos e conexões
 │   ├── setup.html          # Configuração das dimensões do canvas
-│   └── desenho.html        # Estúdio de desenho com p5.js e modal de publicação
+│   └── desenho.html        # Frontend de desenho com p5.js e modal de publicação
 ├── tests/
 │   ├── __init__.py
 │   └── test_sistema.py     # Testes automatizados do sistema com pytest
