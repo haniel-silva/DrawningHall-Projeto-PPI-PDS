@@ -1,4 +1,5 @@
 # DrawningHall-Projeto-PPI-PDS
+**Membros**: Haniel Silva de Oliveira, Larissa de Fátima Silva, Yasmin Carla Gomes de Moura Oliveira
 
 Aplicação web interativa para criação e compartilhamento de desenhos digitais em um mural comunitário, desenvolvida como projeto integrador das disciplinas de **Programação para Internet (PPI)** e **Projeto de Desenvolvimento de Software (PDS)**.
 
