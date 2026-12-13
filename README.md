@@ -114,7 +114,13 @@ Acesse o link público da aplicação: https://drawning-hall-projeto-ppi-pds.ver
 
 ## Usuários de Teste
 
-O cadastro de novos usuários é feito diretamente na aplicação pela aba de cadastro na tela do mural/login. Se desejar, você pode cadastrar uma conta de demonstração (por exemplo, `avaliador`) diretamente pela interface da aplicação.
+A aplicação já conta com contas de demonstração cadastradas na nuvem para facilitar a avaliação das funcionalidades:
+
+- **Usuário:** `Usuario_teste1` — **Senha:** `senha123`
+
+- **Usuário:** `Usuario_teste2` — **Senha:** `senha456`
+
+Caso prefira, também é possível cadastrar um novo usuário diretamente pela interface da aplicação.
 
 ---
 
