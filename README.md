@@ -72,8 +72,10 @@ DrawningHall/
 
 2. Crie e ative o ambiente virtual:
    python -m venv venv
+
    **Windows**:
    venv\Scripts\activate
+
    **Linux/macOS**:
    source venv/bin/activate
 
@@ -81,6 +83,7 @@ DrawningHall/
    pip install -r requirements.txt
 
 4. Configure as variáveis de ambiente criando um arquivo `.env` na raiz do projeto:
+
    CURRENT_DATABASE=postgresql
    DB_PASSWORD=sua-senha-do-banco
    DB_USERNAME=postgres.seu-usuario-supabase
