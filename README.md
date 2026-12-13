@@ -67,10 +67,13 @@ DrawningHall/
 ### Opção 1: Executar Localmente com Flask
 
 1. Clone o repositório:
+
    git clone https://github.com/haniel-silva/DrawningHall-Projeto-PPI-PDS
+
    cd DrawningHall-Projeto-PPI-PDS
 
 2. Crie e ative o ambiente virtual:
+
    python -m venv venv
 
    **Windows**:
@@ -80,20 +83,28 @@ DrawningHall/
    source venv/bin/activate
 
 3. Instale as dependências:
-   pip install -r requirements.txt
+
+   **pip install -r requirements.txt**
 
 4. Configure as variáveis de ambiente criando um arquivo `.env` na raiz do projeto:
 
    CURRENT_DATABASE=postgresql
+
    DB_PASSWORD=sua-senha-do-banco
+
    DB_USERNAME=postgres.seu-usuario-supabase
+
    DB_HOST=aws-0-us-west-2.pooler.supabase.com
+
    DB_PORT=6543
+
    DB_NAME=postgres
+
    SECRET_KEY=sua-chave-secreta
 
 5. Execute a aplicação:
-   flask run
+
+   **flask run**
 
 ### Opção 2: Acessar na Nuvem (Vercel)
 
