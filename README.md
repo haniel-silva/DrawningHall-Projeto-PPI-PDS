@@ -44,6 +44,9 @@ Aplicação web interativa para criação e compartilhamento de desenhos digitai
 
 ## Estrutura do Projeto
 
+## Estrutura do Projeto
+
+```text
 DrawningHall/
 ├── app.py                  # Rotas e regras de negócio da aplicação Flask
 ├── models.py               # Modelos do banco (Usuario, Desenho, Seguidor, Curtida, Comentario)
@@ -59,8 +62,7 @@ DrawningHall/
 │   ├── __init__.py
 │   └── test_sistema.py     # Testes automatizados do sistema com pytest
 └── README.md
-
----
+```
 
 ## Como Rodar o Projeto
 
