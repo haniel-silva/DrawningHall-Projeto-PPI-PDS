@@ -44,8 +44,6 @@ Aplicação web interativa para criação e compartilhamento de desenhos digitai
 
 ## Estrutura do Projeto
 
-## Estrutura do Projeto
-
 ```text
 DrawningHall/
 ├── app.py                  # Rotas e regras de negócio da aplicação Flask
