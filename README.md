@@ -51,7 +51,7 @@ DrawningHall/
 ├── app.py                  # Rotas e regras de negócio da aplicação Flask
 ├── models.py               # Modelos do banco (Usuario, Desenho, Seguidor, Curtida, Comentario)
 ├── config.py               # Configurações da aplicação e conexão com o banco
-├── requirements.txt        # Dependências Python do projeto
+├── requirements.txt        # Dependências do projeto
 ├── templates/
 │   ├── index.html          # Página inicial / acesso da aplicação
 │   ├── mural.html          # Mural público, autenticação, perfil e interações sociais
